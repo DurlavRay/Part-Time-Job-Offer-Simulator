@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part-Time Net Income & Job Offer Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+    .winner-card {
+      border-color: #10b981 !important;
+      background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 32%);
+      box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.15);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-sm">$</span>
+          <h1 class="text-xl font-bold tracking-tight text-slate-900">Part-Time Net Income & Job Offer Simulator</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Model weekly hours, hourly rates, and real tax take-home against your $2,000 net goal</p>
+      </div>
+
+      <!-- Weeks per Month Toggle -->
+      <div class="flex items-center gap-3 bg-slate-100 p-1.5 rounded-xl border border-slate-200 self-start sm:self-auto">
+        <span class="text-xs font-medium text-slate-600 pl-2">Month Basis:</span>
+        <button id="btn-433" onclick="setWeeksMultiplier(4.33)" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-blue-700 shadow-sm">
+          4.33 wks/mo (Annual Avg)
+        </button>
+        <button id="btn-400" onclick="setWeeksMultiplier(4.0)" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+          4.00 wks/mo (Safe Floor)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Top Section: Interactive Levers + Live Target Summary & Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: Interactive Sliders (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-6">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">Interactive Income Levers</h2>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">Live Model</span>
+          </div>
+
+          <!-- Lever 1: Weekly Hours (Highest Leverage) -->
+          <div class="space-y-2 pb-5 border-b border-slate-100">
+            <div class="flex justify-between items-baseline">
+              <div>
+                <label for="slider-hours" class="text-sm font-semibold text-slate-800">Weekly Hours</label>
+                <span class="ml-1.5 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800">Highest Leverage</span>
+              </div>
+              <div class="text-right">
+                <span id="val-hours" class="text-lg font-bold text-blue-600">20</span>
+                <span class="text-xs text-slate-500 font-medium">hrs/wk</span>
+              </div>
+            </div>
+            <input id="slider-hours" type="range" min="10" max="30" step="0.5" value="20" oninput="updateSimulator()" />
+            <div class="flex justify-between text-xs text-slate-400">
+              <span>10 hrs</span>
+              <span>20 hrs</span>
+              <span>30 hrs</span>
+            </div>
+          </div>
+
+          <!-- Lever 2: Hourly Rate -->
+          <div class="space-y-2 py-5 border-b border-slate-100">
+            <div class="flex justify-between items-baseline">
+              <label for="slider-rate" class="text-sm font-semibold text-slate-800">Hourly Rate (Gross)</label>
+              <div class="text-right">
+                <span class="text-lg font-bold text-blue-600">$<span id="val-rate">25.00</span></span>
+                <span class="text-xs text-slate-500 font-medium">/hr</span>
+              </div>
+            </div>
+            <input id="slider-rate" type="range" min="20" max="35" step="0.5" value="25" oninput="updateSimulator()" />
+            <div class="flex justify-between text-xs text-slate-400">
+              <span>$20/hr</span>
+              <span>$27.50/hr</span>
+              <span>$35/hr</span>
+            </div>
+          </div>
+
+          <!-- Lever 3: Effective Tax & Deduction Rate -->
+          <div class="space-y-2 pt-5">
+            <div class="flex justify-between items-baseline">
+              <label for="slider-tax" class="text-sm font-semibold text-slate-800">Effective Tax & Deductions</label>
+              <div class="text-right">
+                <span id="val-tax" class="text-lg font-bold text-blue-600">20</span>
+                <span class="text-xs text-slate-500 font-medium">%</span>
+              </div>
+            </div>
+            <input id="slider-tax" type="range" min="10" max="35" step="1" value="20" oninput="updateSimulator()" />
+            <div class="flex justify-between text-xs text-slate-400">
+              <span>10% (Low W-2)</span>
+              <span>22%</span>
+              <span>35% (1099 + Exp)</span>
+            </div>
+
+            <!-- Quick Tax Presets -->
+            <div class="pt-2 flex flex-wrap gap-2">
+              <button onclick="setTaxPreset(15)" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-slate-700 font-medium transition">
+                W-2 Standard (~15%)
+              </button>
+              <button onclick="setTaxPreset(28)" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50 text-slate-700 font-medium transition">
+                1099 Contractor (~28%)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action to Save Current Slider Setup as an Option -->
+        <div class="pt-4 border-t border-slate-100">
+          <button onclick="addCurrentAsOption()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition flex items-center justify-center gap-2 shadow-sm">
+            <span>+ Add Current Scenario to Comparison</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Live Output & Chart (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- KPI Scorecards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Monthly Net Income -->
+          <div id="kpi-net-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Monthly Net Income</div>
+            <div id="kpi-net" class="text-3xl font-extrabold text-slate-900 mt-1">$1,732</div>
+            <div id="kpi-goal-status" class="text-xs font-semibold mt-2 text-rose-600">
+              $268 short of $2,000 goal
+            </div>
+          </div>
+
+          <!-- Monthly Gross & Taxes -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gross vs. Taxes</div>
+            <div id="kpi-gross" class="text-2xl font-bold text-slate-800 mt-1">$2,165 <span class="text-xs font-normal text-slate-400">gross</span></div>
+            <div id="kpi-tax-amount" class="text-xs font-medium text-slate-500 mt-2">
+              -$433/mo withheld (20%)
+            </div>
+          </div>
+
+          <!-- Effective Net Hourly & Break-Even -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">True Take-Home Rate</div>
+            <div id="kpi-effective-rate" class="text-2xl font-bold text-slate-800 mt-1">$20.00<span class="text-xs font-normal text-slate-400">/hr net</span></div>
+            <div id="kpi-breakeven" class="text-xs font-medium text-blue-600 mt-2">
+              Need 23.1 hrs/wk to hit $2k
+            </div>
+          </div>
+        </div>
+
+        <!-- Goal Progress Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-semibold text-slate-700">Progress Toward $2,000/mo Net Target</span>
+            <span id="goal-pct" class="text-xs font-bold text-slate-900">86.6%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="goal-bar" class="h-full bg-rose-500 rounded-full transition-all duration-200" style="width: 86.6%"></div>
+          </div>
+        </div>
+
+        <!-- Sensitivity Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Net Monthly Income Across Weekly Hours (10–30 hrs)</h3>
+              <p class="text-xs text-slate-500">Blue line reflects your current hourly rate & tax rate vs. the $2,000 target benchmark</p>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="incomeChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Section: Side-by-Side Job Offer Comparison -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Side-by-Side Part-Time Offer Comparison</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Edit any offer below to compare W-2 vs. 1099 roles and automatically highlight which option wins.</p>
+        </div>
+        <button onclick="addNewBlankOption()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition self-start sm:self-auto shadow-sm">
+          + Add Another Offer
+        </button>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="comparison-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const TARGET_NET = 2000;
+    let weeksPerMonth = 4.33;
+    let chartInstance = null;
+
+    // Initial comparison job options
+    let jobOptions = [
+      {
+        id: 1,
+        name: "Option A: Steady W-2 Role",
+        type: "W-2",
+        rate: 22,
+        hours: 25,
+        tax: 15
+      },
+      {
+        id: 2,
+        name: "Option B: High-Rate 1099 Gig",
+        type: "1099",
+        rate: 32,
+        hours: 18,
+        tax: 28
+      },
+      {
+        id: 3,
+        name: "Option C: Balanced Part-Time",
+        type: "W-2",
+        rate: 26,
+        hours: 22,
+        tax: 18
+      }
+    ];
+
+    function formatCurrency(val) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0
+      }).format(val);
+    }
+
+    function formatRate(val) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(val);
+    }
+
+    function setWeeksMultiplier(val) {
+      weeksPerMonth = val;
+      const btn433 = document.getElementById('btn-433');
+      const btn400 = document.getElementById('btn-400');
+
+      if (val === 4.33) {
+        btn433.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-blue-700 shadow-sm";
+        btn400.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900";
+      } else {
+        btn400.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-blue-700 shadow-sm";
+        btn433.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900";
+      }
+      updateSimulator();
+      renderComparison();
+    }
+
+    function setTaxPreset(taxVal) {
+      document.getElementById('slider-tax').value = taxVal;
+      updateSimulator();
+    }
+
+    function updateSimulator() {
+      const hours = parseFloat(document.getElementById('slider-hours').value);
+      const rate = parseFloat(document.getElementById('slider-rate').value);
+      const taxPct = parseFloat(document.getElementById('slider-tax').value);
+
+      // Update slider display values
+      document.getElementById('val-hours').textContent = hours % 1 === 0 ? hours : hours.toFixed(1);
+      document.getElementById('val-rate').textContent = rate.toFixed(2);
+      document.getElementById('val-tax').textContent = taxPct;
+
+      // Core calculations
+      const grossMonthly = rate * hours * weeksPerMonth;
+      const taxAmount = grossMonthly * (taxPct / 100);
+      const netMonthly = grossMonthly - taxAmount;
+      const effectiveNetRate = rate * (1 - taxPct / 100);
+      const requiredHours = TARGET_NET / (effectiveNetRate * weeksPerMonth);
+
+      // Update KPI Cards
+      document.getElementById('kpi-net').textContent = formatCurrency(netMonthly);
+      document.getElementById('kpi-gross').innerHTML = `${formatCurrency(grossMonthly)} <span class="text-xs font-normal text-slate-400">gross</span>`;
+      document.getElementById('kpi-tax-amount').textContent = `-${formatCurrency(taxAmount)}/mo withheld (${taxPct}%)`;
+      document.getElementById('kpi-effective-rate').innerHTML = `${formatRate(effectiveNetRate)}<span class="text-xs font-normal text-slate-400">/hr net</span>`;
+
+      const goalStatusEl = document.getElementById('kpi-goal-status');
+      const netCardEl = document.getElementById('kpi-net-card');
+      const goalBarEl = document.getElementById('goal-bar');
+      const goalPctEl = document.getElementById('goal-pct');
+
+      const diff = netMonthly - TARGET_NET;
+      const pct = Math.min((netMonthly / TARGET_NET) * 100, 100);
+      const rawPct = (netMonthly / TARGET_NET) * 100;
+
+      goalPctEl.textContent = `${rawPct.toFixed(1)}%`;
+      goalBarEl.style.width = `${pct}%`;
+
+      if (diff >= 0) {
+        goalStatusEl.textContent = `+${formatCurrency(diff)} above $2,000 goal`;
+        goalStatusEl.className = "text-xs font-semibold mt-2 text-emerald-600";
+        netCardEl.className = "bg-emerald-50/60 rounded-2xl border border-emerald-300 p-5 shadow-sm transition-colors";
+        goalBarEl.className = "h-full bg-emerald-500 rounded-full transition-all duration-200";
+      } else {
+        goalStatusEl.textContent = `${formatCurrency(Math.abs(diff))} short of $2,000 goal`;
+        goalStatusEl.className = "text-xs font-semibold mt-2 text-rose-600";
+        netCardEl.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm transition-colors";
+        goalBarEl.className = "h-full bg-rose-500 rounded-full transition-all duration-200";
+      }
+
+      const breakevenEl = document.getElementById('kpi-breakeven');
+      if (requiredHours <= 30) {
+        breakevenEl.textContent = `Break-even: ${requiredHours.toFixed(1)} hrs/wk for $2k`;
+        breakevenEl.className = "text-xs font-medium text-blue-600 mt-2";
+      } else {
+        breakevenEl.textContent = `Requires ${requiredHours.toFixed(1)} hrs/wk (>30 cap)`;
+        breakevenEl.className = "text-xs font-medium text-amber-600 mt-2";
+      }
+
+      updateChart(rate, taxPct, hours, netMonthly);
+    }
+
+    function updateChart(rate, taxPct, currentHours, currentNet) {
+      const hourLabels = [];
+      const netSeries = [];
+      const targetSeries = [];
+
+      for (let h = 10; h <= 30; h += 2) {
+        hourLabels.push(`${h}h`);
+        const net = rate * h * weeksPerMonth * (1 - taxPct / 100);
+        netSeries.push(Math.round(net));
+        targetSeries.push(TARGET_NET);
+      }
+
+      const ctx = document.getElementById('incomeChart').getContext('2d');
+
+      if (chartInstance) {
+        chartInstance.data.labels = hourLabels;
+        chartInstance.data.datasets[0].data = netSeries;
+        chartInstance.data.datasets[1].data = targetSeries;
+        chartInstance.update('none');
+        return;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: hourLabels,
+          datasets: [
+            {
+              label: 'Projected Net Monthly ($)',
+              data: netSeries,
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37, 99, 235, 0.1)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3,
+              pointBackgroundColor: '#2563eb'
+            },
+            {
+              label: '$2,000 Net Target',
+              data: targetSeries,
+              borderColor: '#10b981',
+              borderWidth: 2,
+              borderDash: [6, 6],
+              fill: false,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                font: { size: 11, family: 'Inter' }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: $${context.parsed.y.toLocaleString()}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              suggestedMin: 500,
+              suggestedMax: 3500,
+              ticks: {
+                callback: (val) => '$' + val.toLocaleString(),
+                font: { size: 11 }
+              },
+              grid: { color: '#f1f5f9' }
+            },
+            x: {
+              ticks: { font: { size: 11 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function calculateOptionMetrics(opt) {
+      const gross = opt.rate * opt.hours * weeksPerMonth;
+      const net = gross * (1 - opt.tax / 100);
+      const effectiveHourly = opt.rate * (1 - opt.tax / 100);
+      const meetsGoal = net >= TARGET_NET;
+      return { gross, net, effectiveHourly, meetsGoal };
+    }
+
+    function renderComparison() {
+      const grid = document.getElementById('comparison-grid');
+      grid.innerHTML = '';
+
+      // Determine winning option (highest net income)
+      let maxNet = -1;
+      let winnerId = null;
+
+      const computed = jobOptions.map(opt => {
+        const metrics = calculateOptionMetrics(opt);
+        if (metrics.net > maxNet) {
+          maxNet = metrics.net;
+          winnerId = opt.id;
+        }
+        return { ...opt, ...metrics };
+      });
+
+      computed.forEach(opt => {
+        const isWinner = opt.id === winnerId && jobOptions.length > 1;
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border p-5 transition-all relative flex flex-col justify-between ${
+          isWinner ? 'winner-card border-2' : 'border-slate-200 bg-white'
+        }`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <input
+                type="text"
+                value="${opt.name}"
+                onchange="updateOptionField(${opt.id}, 'name', this.value)"
+                class="font-bold text-slate-900 text-sm bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-500 focus:outline-none w-full"
+              />
+              ${jobOptions.length > 1 ? `
+                <button onclick="removeOption(${opt.id})" title="Remove offer" class="text-slate-400 hover:text-rose-500 text-xs font-bold px-1.5 py-0.5 rounded">
+                  ✕
+                </button>
+              ` : ''}
+            </div>
+
+            ${isWinner ? `
+              <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white mb-3">
+                ★ Highest Net Winner
+              </div>
+            ` : `
+              <div class="h-6 mb-3"></div>
+            `}
+
+            <!-- Primary Net Figure -->
+            <div class="mb-4">
+              <div class="text-xs text-slate-500 font-medium">Monthly Net Take-Home</div>
+              <div class="text-2xl font-extrabold ${opt.meetsGoal ? 'text-emerald-700' : 'text-slate-900'}">
+                ${formatCurrency(opt.net)}
+              </div>
+              <div class="text-xs font-semibold mt-0.5 ${opt.meetsGoal ? 'text-emerald-600' : 'text-rose-600'}">
+                ${opt.meetsGoal
+                  ? `✓ Beats $2,000 goal (+${formatCurrency(opt.net - TARGET_NET)})`
+                  : `✗ ${formatCurrency(TARGET_NET - opt.net)} below $2,000 goal`}
+              </div>
+            </div>
+
+            <!-- Editable Inputs -->
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-xs">
+              <div>
+                <label class="block text-slate-400 mb-1">Rate ($/hr)</label>
+                <input
+                  type="number"
+                  min="10"
+                  max="100"
+                  step="0.5"
+                  value="${opt.rate}"
+                  onchange="updateOptionField(${opt.id}, 'rate', parseFloat(this.value))"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-800 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Hours/wk</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  step="0.5"
+                  value="${opt.hours}"
+                  onchange="updateOptionField(${opt.id}, 'hours', parseFloat(this.value))"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-800 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Tax (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="60"
+                  step="1"
+                  value="${opt.tax}"
+                  onchange="updateOptionField(${opt.id}, 'tax', parseFloat(this.value))"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-800 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Summary -->
+          <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-500">
+            <span>Gross: <strong>${formatCurrency(opt.gross)}</strong></span>
+            <span>Net/hr: <strong>${formatRate(opt.effectiveHourly)}</strong></span>
+            <button onclick="loadOptionIntoSliders(${opt.id})" class="text-blue-600 hover:underline font-semibold">
+              Load in Chart →
+            </button>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function updateOptionField(id, field, value) {
+      const idx = jobOptions.findIndex(o => o.id === id);
+      if (idx !== -1 && (field === 'name' || !isNaN(value))) {
+        jobOptions[idx][field] = value;
+        renderComparison();
+      }
+    }
+
+    function removeOption(id) {
+      jobOptions = jobOptions.filter(o => o.id !== id);
+      renderComparison();
+    }
+
+    function addCurrentAsOption() {
+      const hours = parseFloat(document.getElementById('slider-hours').value);
+      const rate = parseFloat(document.getElementById('slider-rate').value);
+      const tax = parseFloat(document.getElementById('slider-tax').value);
+
+      const newId = jobOptions.length ? Math.max(...jobOptions.map(o => o.id)) + 1 : 1;
+      jobOptions.push({
+        id: newId,
+        name: `Custom Offer #${newId}`,
+        type: tax >= 25 ? "1099" : "W-2",
+        rate,
+        hours,
+        tax
+      });
+      renderComparison();
+    }
+
+    function addNewBlankOption() {
+      const newId = jobOptions.length ? Math.max(...jobOptions.map(o => o.id)) + 1 : 1;
+      jobOptions.push({
+        id: newId,
+        name: `Offer #${newId}`,
+        type: "W-2",
+        rate: 25,
+        hours: 20,
+        tax: 20
+      });
+      renderComparison();
+    }
+
+    function loadOptionIntoSliders(id) {
+      const opt = jobOptions.find(o => o.id === id);
+      if (!opt) return;
+      document.getElementById('slider-hours').value = Math.min(Math.max(opt.hours, 10), 30);
+      document.getElementById('slider-rate').value = Math.min(Math.max(opt.rate, 20), 35);
+      document.getElementById('slider-tax').value = Math.min(Math.max(opt.tax, 10), 35);
+      updateSimulator();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSimulator();
+      renderComparison();
+    });
+  </script>
+</body>
+</html>
